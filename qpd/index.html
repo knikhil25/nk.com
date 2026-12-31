@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark light">
+    <script>
+        /* runs before first paint so the theme never flashes */
+        (function () {
+            try {
+                var t = localStorage.getItem('nk_theme');
+                if (!t) t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+                if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+            } catch (e) { /* storage blocked — stay dark */ }
+        })();
+    </script>
+    <title>Daily Spark (QPD) — Nikhil Kannankara</title>
+    <meta name="description"
+        content="One brain teaser a day. Solve riddles, logic puzzles, and lateral thinking challenges, build your streak, and track your stats.">
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23080B14'/><rect x='18' y='18' width='26' height='26' rx='5' fill='%23818CF8'/><rect x='56' y='18' width='26' height='26' rx='5' fill='%23D946EF'/><rect x='18' y='56' width='26' height='26' rx='5' fill='%2322D3EE'/><rect x='56' y='56' width='26' height='26' rx='5' fill='%23A3E635'/></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+    <!-- animated gradient mesh -->
+    <div class="mesh" aria-hidden="true">
+        <b class="m1"></b>
+        <b class="m2"></b>
+        <b class="m3"></b>
+        <b class="m4"></b>
+    </div>
+
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <!-- ═══ NAV ═══ -->
+    <header class="nav" id="nav">
+        <div class="nav-in">
+            <a class="brand" href="#home" data-route="home">
+                <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <span class="brand-text">Daily Spark</span>
+            </a>
+
+            <nav class="nav-links" aria-label="Daily Spark navigation">
+                <a href="#today" data-route="today">Today</a>
+                <a href="#archive" data-route="archive">Archive</a>
+                <a href="#leaderboard" data-route="leaderboard">Rankings</a>
+                <a href="#manage" data-route="manage">Manage</a>
+            </nav>
+
+            <div class="nav-actions">
+                <button class="theme-btn" id="theme-btn" type="button" aria-label="Switch to light theme">
+                    <span class="ico-sun" aria-hidden="true">☀</span>
+                    <span class="ico-moon" aria-hidden="true">☾</span>
+                </button>
+                <button class="user-pill" id="user-pill" type="button" hidden>
+                    <span class="user-avatar" id="nav-avatar">?</span>
+                    <span class="user-name" id="nav-nickname">Player</span>
+                </button>
+                <a class="nav-home" href="../" title="Back to nikhilkannankara.com">← nk.com</a>
+            </div>
+        </div>
+    </header>
+
+    <main id="main">
+        <!-- ═══ HOME VIEW ═══ -->
+        <section id="view-home" class="view active" aria-labelledby="home-title">
+            <div class="wrap hero">
+                <span class="hero-tag">
+                    <span class="ping" aria-hidden="true"></span>
+                    New puzzle every midnight PST · <span class="mono" id="hero-countdown">--:--:--</span>
+                </span>
+                <h1 class="hero-title" id="home-title">
+                    One Brain Teaser.<br>
+                    <span class="grad-text">One Shot at Glory.</span>
+                </h1>
+                <p class="hero-desc">
+                    Ignite your mind with daily riddles, logic problems, and lateral thinking puzzles.
+                    Build your streak, unlock badges, and track your solve speed right in your browser.
+                </p>
+                <div class="hero-ctas">
+                    <a href="#today" data-route="today" class="btn btn-primary">Take Today's Challenge →</a>
+                    <a href="#leaderboard" data-route="leaderboard" class="btn btn-glass">View Rankings</a>
+                </div>
+            </div>
+
+            <div class="wrap feature-grid">
+                <article class="feature-card glass">
+                    <span class="feature-ico" aria-hidden="true">🔥</span>
+                    <h3>Daily Streaks</h3>
+                    <p>Don't break the chain. Solve each day's Spark to grow your streak and earn badges.</p>
+                </article>
+                <article class="feature-card glass">
+                    <span class="feature-ico" aria-hidden="true">🏆</span>
+                    <h3>Local Rankings</h3>
+                    <p>Compare streaks, accuracy, solved count, and speed across players on this device.</p>
+                </article>
+                <article class="feature-card glass">
+                    <span class="feature-ico" aria-hidden="true">⚡</span>
+                    <h3>Quick Sprints</h3>
+                    <p>Designed to be solved in under two minutes with relaxed answer matching.</p>
+                </article>
+            </div>
+
+            <div class="wrap pulse-wrap">
+                <article class="pulse-card glass" id="home-pulse">
+                    <!-- filled by app.js -->
+                </article>
+            </div>
+        </section>
+
+        <!-- ═══ TODAY VIEW ═══ -->
+        <section id="view-today" class="view" aria-labelledby="today-title">
+            <div class="wrap narrow" id="today-container">
+                <!-- filled by app.js -->
+            </div>
+        </section>
+
+        <!-- ═══ ARCHIVE VIEW ═══ -->
+        <section id="view-archive" class="view" aria-labelledby="archive-title">
+            <div class="wrap">
+                <div class="page-head">
+                    <div>
+                        <p class="eyebrow">Past Puzzles</p>
+                        <h1 class="page-title" id="archive-title">The Spark Archives</h1>
+                        <p class="page-sub">Browse every published riddle, search by keyword, or reveal its solution.</p>
+                    </div>
+                </div>
+
+                <div class="archive-controls glass">
+                    <input type="search" id="archive-search" class="field" placeholder="Search riddles, topics, or answers..." aria-label="Search archive">
+                    <select id="archive-topic" class="field" aria-label="Filter by topic">
+                        <option value="all">All Topics</option>
+                    </select>
+                    <select id="archive-difficulty" class="field" aria-label="Filter by difficulty">
+                        <option value="all">All Difficulties</option>
+                        <option value="Easy">Easy</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Hard">Hard</option>
+                    </select>
+                </div>
+
+                <div class="archive-grid" id="archive-grid">
+                    <!-- filled by app.js -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══ LEADERBOARD VIEW ═══ -->
+        <section id="view-leaderboard" class="view" aria-labelledby="lb-title">
+            <div class="wrap medium">
+                <div class="page-head center">
+                    <p class="eyebrow">Local Device Rankings</p>
+                    <h1 class="page-title" id="lb-title">The Hall of Sparks</h1>
+                    <p class="page-sub">Where logic meets speed. Players saved in this browser are ranked here.</p>
+                </div>
+
+                <div class="tabs glass" role="tablist" aria-label="Ranking metric">
+                    <button class="tab active" role="tab" aria-selected="true" data-lb="streak">Streak</button>
+                    <button class="tab" role="tab" aria-selected="false" data-lb="accuracy">Accuracy</button>
+                    <button class="tab" role="tab" aria-selected="false" data-lb="total">Solved</button>
+                    <button class="tab" role="tab" aria-selected="false" data-lb="time">Avg Time</button>
+                </div>
+
+                <div class="lb-card glass">
+                    <div class="table-scroll">
+                        <table class="lb-table">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Player</th>
+                                    <th class="right">Performance</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lb-body">
+                                <!-- filled by app.js -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══ PROFILE VIEW ═══ -->
+        <section id="view-profile" class="view" aria-labelledby="profile-title">
+            <div class="wrap medium" id="profile-container">
+                <!-- filled by app.js -->
+            </div>
+        </section>
+
+        <!-- ═══ MANAGE VIEW ═══ -->
+        <section id="view-manage" class="view" aria-labelledby="manage-title">
+            <div class="wrap">
+                <div class="page-head">
+                    <div>
+                        <p class="eyebrow">Local Studio</p>
+                        <h1 class="page-title" id="manage-title">Manage Sparks</h1>
+                        <p class="page-sub">Schedule, edit, or delete puzzles stored in this browser. PST date: <span class="mono" id="manage-pst-date">----</span></p>
+                    </div>
+                    <button type="button" class="btn btn-glass btn-sm" id="reset-defaults-btn">Reset Defaults</button>
+                </div>
+
+                <div class="manage-grid">
+                    <div class="glass card-pad">
+                        <h2 class="card-heading">Add or Update Challenge</h2>
+                        <form id="manage-form" class="form-stack">
+                            <div class="form-group">
+                                <label for="m-question">Question</label>
+                                <textarea id="m-question" class="field" rows="4" required placeholder="Enter the riddle or puzzle..."></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="m-answer">Answer</label>
+                                <input id="m-answer" class="field" type="text" required placeholder="The correct answer...">
+                            </div>
+                            <div class="form-group">
+                                <label for="m-explanation">Explanation</label>
+                                <textarea id="m-explanation" class="field" rows="3" required placeholder="Why is it the correct answer?"></textarea>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="m-difficulty">Difficulty</label>
+                                    <select id="m-difficulty" class="field">
+                                        <option value="Easy">Easy</option>
+                                        <option value="Medium" selected>Medium</option>
+                                        <option value="Hard">Hard</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="m-topic">Topic</label>
+                                    <input id="m-topic" class="field" type="text" required value="Logic" placeholder="Logic, Riddle, Math...">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="m-date">Publish Date (PST)</label>
+                                <input id="m-date" class="field" type="date" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-block">Save Challenge</button>
+                        </form>
+                    </div>
+
+                    <div class="manage-list-col">
+                        <h2 class="card-heading">Scheduled Sparks (<span id="manage-count">0</span>)</h2>
+                        <div class="manage-list" id="manage-list">
+                            <!-- filled by app.js -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ═══ MODAL (Archive solution / Rename / Switch Player) ═══ -->
+    <div class="modal-backdrop" id="modal-backdrop" hidden>
+        <div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <button type="button" class="modal-close" id="modal-close" aria-label="Close dialog">×</button>
+            <div id="modal-content"></div>
+        </div>
+    </div>
+
+    <!-- ═══ TOAST ═══ -->
+    <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+    <footer>
+        <div class="foot-in">
+            <span>© 2026 <strong>Daily Spark</strong> · Part of <a href="../" class="foot-link">nikhilkannankara.com</a></span>
+            <span class="foot-note">Static mode · progress saved in this browser</span>
+        </div>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+
+</html>

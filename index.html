@@ -13,6 +13,17 @@
                 if (!t) t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
                 if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
             } catch (e) { /* storage blocked — stay dark */ }
+
+            /* Startup animation: once per tab session, so a reload skips it but
+               a fresh tab replays it. Decided here so it paints before the page. */
+            try {
+                var seen = sessionStorage.getItem('nk_boot') === '1';
+                var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (!seen && !still) {
+                    sessionStorage.setItem('nk_boot', '1');
+                    document.documentElement.className += ' booting';
+                }
+            } catch (e) { /* no session storage — skip the intro */ }
         })();
     </script>
     <title>Nikhil Kannankara — Builder, Maker, Speed Cuber</title>
@@ -69,7 +80,6 @@
             --lime-soft: rgba(34, 211, 238, 0.14);
             --lime-line: rgba(34, 211, 238, 0.4);
             --drop: rgba(0, 0, 0, 0.55);
-            --macaron-grad: linear-gradient(135deg, #BAE6FD, #C7D2FE);
 
             --b1: #1E3A8A;
             --b2: #0C4A6E;
@@ -131,7 +141,6 @@
             --lime-soft: rgba(3, 105, 161, 0.12);
             --lime-line: rgba(3, 105, 161, 0.35);
             --drop: rgba(11, 27, 46, 0.18);
-            --macaron-grad: linear-gradient(135deg, #38BDF8, #818CF8);
 
             --b1: #BFDBFE;
             --b2: #A5F3FC;
@@ -277,6 +286,105 @@
             pointer-events: none;
             opacity: var(--noise-op);
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        /* ═══════════════════════════════════════════
+           STARTUP ANIMATION
+           ═══════════════════════════════════════════ */
+        .boot {
+            display: none;
+        }
+
+        html.booting {
+            overflow: hidden;
+        }
+
+        html.booting .boot {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: grid;
+            place-items: center;
+            background: #FFF84B;
+            cursor: pointer;
+        }
+
+        .boot.out {
+            transform: translateY(-101%);
+            transition: transform 0.78s cubic-bezier(.76, 0, .24, 1);
+        }
+
+        .boot-word {
+            position: relative;
+            line-height: 0.8;
+            padding: 0 16px;
+        }
+
+        .boot-word .ghost,
+        .boot-word .bnd>span {
+            display: block;
+            font-family: 'Sora', sans-serif;
+            font-weight: 800;
+            font-size: clamp(52px, 15.5vw, 190px);
+            letter-spacing: -0.055em;
+            color: #000;
+            white-space: nowrap;
+        }
+
+        .boot-word .ghost {
+            visibility: hidden;
+        }
+
+        /* each band shows one horizontal slice of the word and grows left to right */
+        .boot-word .bnd {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 0;
+            overflow: hidden;
+            clip-path: inset(calc(var(--i) * 14.2857%) 0 calc((6 - var(--i)) * 14.2857%) 0);
+            animation: bandIn 0.6s cubic-bezier(.16, .84, .3, 1) forwards;
+            animation-delay: calc(var(--i) * 62ms);
+        }
+
+        .boot-word .bnd>span {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        @keyframes bandIn {
+            from {
+                width: 0;
+            }
+
+            to {
+                width: 100%;
+            }
+        }
+
+        .boot-skip {
+            position: absolute;
+            bottom: 26px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: rgba(0, 0, 0, 0.45);
+            animation: skipIn 0.5s ease 1.1s both;
+        }
+
+        @keyframes skipIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
         }
 
         /* ═══════════════════════════════════════════
@@ -598,11 +706,12 @@
             padding-bottom: clamp(50px, 8vh, 90px);
         }
 
-        .hero-grid {
-            display: grid;
-            grid-template-columns: 1.02fr 0.98fr;
-            gap: clamp(32px, 5vw, 64px);
+        .hero-copy {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
             align-items: center;
+            padding-block: clamp(20px, 6vh, 64px);
         }
 
         .hero-tag {
@@ -687,7 +796,7 @@
         .hero-desc {
             color: var(--muted);
             font-size: clamp(15.5px, 1.6vw, 17.5px);
-            max-width: 48ch;
+            max-width: 52ch;
             margin-top: 24px;
         }
 
@@ -695,162 +804,8 @@
             display: flex;
             gap: 12px;
             flex-wrap: wrap;
+            justify-content: center;
             margin-top: 34px;
-        }
-
-        /* ── cube stage ── */
-        .stage-shell {
-            position: relative;
-        }
-
-        .stage-shell::after {
-            content: '';
-            position: absolute;
-            inset: 12% 12% 4% 12%;
-            border-radius: 50%;
-            background: radial-gradient(circle, var(--glow-col), transparent 66%);
-            filter: blur(46px);
-            z-index: -1;
-        }
-
-        .stage {
-            padding: 16px;
-            border-radius: var(--r-lg);
-        }
-
-        .stage-canvas {
-            position: relative;
-            aspect-ratio: 1 / 1;
-            width: 100%;
-            border-radius: var(--r-md);
-            overflow: hidden;
-            background:
-                radial-gradient(circle at 50% 45%, var(--lime-soft), transparent 70%);
-            cursor: grab;
-            touch-action: none;
-        }
-
-        .stage-canvas:active {
-            cursor: grabbing;
-        }
-
-        .stage-canvas canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
-        }
-
-        .stage-hint {
-            position: absolute;
-            left: 14px;
-            bottom: 12px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 10.5px;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            color: var(--faint);
-            pointer-events: none;
-            transition: opacity 0.4s;
-        }
-
-        .stage-canvas.touched .stage-hint {
-            opacity: 0;
-        }
-
-        .no-js-note {
-            position: absolute;
-            inset: 0;
-            display: grid;
-            place-items: center;
-            text-align: center;
-            padding: 24px;
-            color: var(--muted);
-            font-size: 14px;
-        }
-
-        .stage-controls {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            align-items: center;
-            margin-top: 14px;
-        }
-
-        .cube-btn {
-            font-family: 'Inter', sans-serif;
-            font-size: 12.5px;
-            font-weight: 600;
-            padding: 9px 15px;
-            border-radius: var(--r-pill);
-            background: var(--glass-hi);
-            border: 1px solid var(--stroke);
-            color: var(--ink);
-            cursor: pointer;
-            transition: border-color 0.2s, background 0.2s, transform 0.2s;
-        }
-
-        .cube-btn:hover:not(:disabled) {
-            border-color: var(--stroke-hi);
-            background: var(--glass-hover);
-            transform: translateY(-1px);
-        }
-
-        .cube-btn:disabled {
-            opacity: 0.45;
-            cursor: default;
-        }
-
-        .cube-btn.solve {
-            background: var(--accent-grad);
-            color: var(--on-accent);
-            border-color: transparent;
-            box-shadow: 0 8px 26px -10px var(--glow-col);
-        }
-
-        .macaron {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            margin-left: auto;
-            font-size: 12px;
-            color: var(--muted);
-            cursor: pointer;
-            user-select: none;
-            white-space: nowrap;
-        }
-
-        .macaron input {
-            appearance: none;
-            -webkit-appearance: none;
-            width: 34px;
-            height: 19px;
-            border-radius: var(--r-pill);
-            background: var(--track);
-            border: 1px solid var(--stroke);
-            position: relative;
-            cursor: pointer;
-            transition: background 0.25s;
-            flex: none;
-        }
-
-        .macaron input::after {
-            content: '';
-            position: absolute;
-            top: 2px;
-            left: 2px;
-            width: 13px;
-            height: 13px;
-            border-radius: 50%;
-            background: var(--ink);
-            transition: transform 0.25s cubic-bezier(.2, .8, .2, 1);
-        }
-
-        .macaron input:checked {
-            background: var(--macaron-grad);
-        }
-
-        .macaron input:checked::after {
-            transform: translateX(15px);
         }
 
         /* ═══════════════════════════════════════════
@@ -1274,15 +1229,8 @@
 
         @media (max-width: 980px) {
 
-            .hero-grid,
             .about-grid {
                 grid-template-columns: 1fr;
-            }
-
-            .stage-shell {
-                max-width: 460px;
-                margin-inline: auto;
-                width: 100%;
             }
 
             .portrait {
@@ -1329,9 +1277,6 @@
                 font-size: 34px;
             }
 
-            .macaron {
-                margin-left: 0;
-            }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -1359,6 +1304,21 @@
 </head>
 
 <body>
+    <!-- ═══ STARTUP ANIMATION ═══ -->
+    <div class="boot" id="boot" aria-hidden="true">
+        <div class="boot-word">
+            <span class="ghost">NIKHIL</span>
+            <span class="bnd" style="--i:0"><span>NIKHIL</span></span>
+            <span class="bnd" style="--i:1"><span>NIKHIL</span></span>
+            <span class="bnd" style="--i:2"><span>NIKHIL</span></span>
+            <span class="bnd" style="--i:3"><span>NIKHIL</span></span>
+            <span class="bnd" style="--i:4"><span>NIKHIL</span></span>
+            <span class="bnd" style="--i:5"><span>NIKHIL</span></span>
+            <span class="bnd" style="--i:6"><span>NIKHIL</span></span>
+        </div>
+        <span class="boot-skip">click to skip</span>
+    </div>
+
     <!-- animated mesh backdrop -->
     <div class="mesh" aria-hidden="true">
         <b class="m1"></b>
@@ -1397,8 +1357,7 @@
 
         <!-- ═══ HERO ═══ -->
         <section id="hero">
-            <div class="wrap hero-grid">
-                <div class="hero-copy">
+            <div class="wrap hero-copy">
                     <span class="hero-tag"><span class="ping" aria-hidden="true"></span> Based in Cupertino, CA</span>
                     <h1 class="hero-name">Nikhil<span class="grad-text">Kannankara</span></h1>
                     <p class="hero-role">Builder <i aria-hidden="true"></i> Maker <i aria-hidden="true"></i> Speed Cuber
@@ -1413,29 +1372,6 @@
                     </div>
                 </div>
 
-                <div class="stage-shell">
-                    <div class="stage glass">
-                        <div class="stage-canvas" id="stage-canvas">
-                            <canvas id="cube-canvas" role="img"
-                                aria-label="Interactive 3D Rubik's cube — drag to rotate, or use the buttons below"></canvas>
-                            <noscript>
-                                <p class="no-js-note">The interactive 3D cube needs JavaScript. Everything else works
-                                    fine without it.</p>
-                            </noscript>
-                            <span class="stage-hint">drag to rotate</span>
-                        </div>
-                        <div class="stage-controls">
-                            <button class="cube-btn solve" id="solve-btn" type="button">✨ Solve it</button>
-                            <button class="cube-btn" type="button" data-pattern="checkerboard">Checkerboard</button>
-                            <button class="cube-btn" type="button" data-pattern="cubeincube">Cube in a Cube</button>
-                            <button class="cube-btn" type="button" data-pattern="scramble">Scramble</button>
-                            <label class="macaron">
-                                <input type="checkbox" id="macaron-switch">
-                                Macaron
-                            </label>
-                        </div>
-                    </div>
-                </div>
             </div>
         </section>
 
@@ -1591,6 +1527,29 @@
                             </svg></span>
                     </a>
 
+                    <a class="proj glass reveal" style="--wash:#818CF8" href="qpd/">
+                        <span class="proj-emoji">✨</span>
+                        <h3 class="proj-title">Daily Spark (QPD)</h3>
+                        <p class="proj-desc">
+                            A daily brain teaser platform with riddles, logic problems, and lateral thinking
+                            puzzles that rotate every midnight PST. Includes a solve timer, relaxed answer
+                            matching, streaks, badges, archive search, and a real 28-day activity heatmap.
+                        </p>
+                        <div class="spacer"></div>
+                        <div class="tags">
+                            <span class="tag">HTML/CSS/JS</span>
+                            <span class="tag">Daily Puzzles</span>
+                            <span class="tag">Streaks &amp; Badges</span>
+                            <span class="tag">localStorage</span>
+                        </div>
+                        <span class="click-me">click me <svg width="22" height="15" viewBox="0 0 30 20" fill="none"
+                                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                                style="transform:rotate(5deg)" aria-hidden="true">
+                                <path d="M 3,15 C 10,12 18,9 25,5" />
+                                <path d="M 18,3 C 21,3 25,5 25,5 C 25,5 23,9 22,12" />
+                            </svg></span>
+                    </a>
+
                     <article class="proj glass reveal" style="--wash:#22D3EE">
                         <span class="proj-emoji">🧩</span>
                         <h3 class="proj-title">Cube Scramble Trainer</h3>
@@ -1652,16 +1611,15 @@
                         <span class="proj-emoji">🌐</span>
                         <h3 class="proj-title">This Portfolio!</h3>
                         <p class="proj-desc">
-                            Built with Three.js for the live 3D Rubik's cube up top, a hand-tuned animated mesh
-                            gradient, and frosted glass everywhere. The solve animation is actually based on real
-                            move notation.
+                            A hand-built startup animation that paints my name in bars, a tuned animated mesh
+                            gradient, frosted glass everywhere, and a light/dark theme that follows your system.
                         </p>
                         <div class="spacer"></div>
                         <div class="tags">
-                            <span class="tag">Three.js</span>
                             <span class="tag">HTML/CSS</span>
                             <span class="tag">JavaScript</span>
-                            <span class="tag">3D Graphics</span>
+                            <span class="tag">CSS Animation</span>
+                            <span class="tag">No frameworks</span>
                         </div>
                     </article>
 
@@ -1811,12 +1769,33 @@
         </div>
     </footer>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script>
         (function () {
             'use strict';
 
             const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            /* ── startup animation: let it play, then lift the curtain ── */
+            (function () {
+                const boot = document.getElementById('boot');
+                if (!boot) return;
+                if (!document.documentElement.classList.contains('booting')) {
+                    boot.remove();
+                    return;
+                }
+                let done = false;
+                function finish() {
+                    if (done) return;
+                    done = true;
+                    clearTimeout(timer);
+                    boot.classList.add('out');
+                    document.documentElement.classList.remove('booting');
+                    setTimeout(() => boot.remove(), 900);
+                }
+                const timer = setTimeout(finish, 1550);
+                boot.addEventListener('click', finish);
+                window.addEventListener('keydown', finish, { once: true });
+            })();
 
             /* ── scroll reveals ── */
             const revealEls = document.querySelectorAll('.reveal');
@@ -1856,324 +1835,6 @@
             applyTheme(currentTheme());
             themeBtn.addEventListener('click', () => {
                 applyTheme(currentTheme() === 'light' ? 'dark' : 'light');
-            });
-
-            /* ── the cube ── */
-            if (typeof THREE === 'undefined') return;
-
-            const allStickers = [];
-
-            const STANDARD_COLORS = {
-                U: 0xFFFFFF, D: 0xFFD700, F: 0x00AA44,
-                B: 0x0055FF, L: 0xFF6B35, R: 0xCC0000, X: 0x1A1A2E
-            };
-
-            const MACARON_COLORS = {
-                U: 0xFFFFFF, D: 0xFFE5B4, F: 0x98FF98,
-                B: 0xADD8E6, L: 0xFFB6C1, R: 0xE6E6FA, X: 0x1A1A2E
-            };
-
-            let COLORS = STANDARD_COLORS;
-
-            function updateAllColors(useMacaron) {
-                COLORS = useMacaron ? MACARON_COLORS : STANDARD_COLORS;
-                allStickers.forEach(mesh => {
-                    mesh.material.color.setHex(COLORS[mesh.userData.faceName]);
-                });
-            }
-
-            function makeCube(canvas, host) {
-                const scene = new THREE.Scene();
-                const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-                camera.position.set(4.2, 3.6, 5.2);
-                camera.lookAt(0, 0, 0);
-
-                const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-                renderer.setClearColor(0x000000, 0);
-
-                function resize() {
-                    const w = host.clientWidth || 400;
-                    const h = host.clientHeight || w;
-                    renderer.setSize(w, h, false);
-                    camera.aspect = w / h;
-                    camera.updateProjectionMatrix();
-                }
-                resize();
-                if ('ResizeObserver' in window) new ResizeObserver(resize).observe(host);
-                else window.addEventListener('resize', resize);
-
-                const amb = new THREE.AmbientLight(0xffffff, 0.78);
-                scene.add(amb);
-                const key = new THREE.DirectionalLight(0xffffff, 0.62);
-                key.position.set(6, 8, 10);
-                scene.add(key);
-                const rim = new THREE.DirectionalLight(0x38BDF8, 0.32);
-                rim.position.set(-8, -3, -6);
-                scene.add(rim);
-
-                /* warm the cube on paper, cool it on ink */
-                function lightFor(t) {
-                    amb.intensity = t === 'light' ? 0.95 : 0.78;
-                    rim.color.setHex(t === 'light' ? 0xFFE9B8 : 0x38BDF8);
-                }
-                lightFor(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
-                window.addEventListener('nk-theme', e => lightFor(e.detail));
-
-                const cubieSize = 0.92;
-                const gap = 1.0;
-
-                /* tiltGroup = cursor parallax, cubeGroup = user drag + spin */
-                const tiltGroup = new THREE.Group();
-                scene.add(tiltGroup);
-                const cubeGroup = new THREE.Group();
-                tiltGroup.add(cubeGroup);
-
-                const cubies = [];
-                const stickerGeom = new THREE.PlaneGeometry(cubieSize * 0.88, cubieSize * 0.88);
-                const baseGeom = new THREE.BoxGeometry(cubieSize, cubieSize, cubieSize);
-
-                function makeCubie(cx, cy, cz) {
-                    const group = new THREE.Group();
-                    group.add(new THREE.Mesh(baseGeom, new THREE.MeshLambertMaterial({ color: 0x14161F })));
-
-                    const offset = cubieSize / 2 + 0.002;
-
-                    function addSticker(faceName, rx, ry, rz, px, py, pz) {
-                        const mesh = new THREE.Mesh(stickerGeom, new THREE.MeshLambertMaterial({ color: COLORS[faceName] }));
-                        mesh.rotation.set(rx, ry, rz);
-                        mesh.position.set(px, py, pz);
-                        mesh.userData.faceName = faceName;
-                        group.add(mesh);
-                        allStickers.push(mesh);
-                    }
-
-                    if (cx === 1) addSticker('R', 0, Math.PI / 2, 0, offset, 0, 0);
-                    if (cx === -1) addSticker('L', 0, -Math.PI / 2, 0, -offset, 0, 0);
-                    if (cy === 1) addSticker('U', -Math.PI / 2, 0, 0, 0, offset, 0);
-                    if (cy === -1) addSticker('D', Math.PI / 2, 0, 0, 0, -offset, 0);
-                    if (cz === 1) addSticker('F', 0, 0, 0, 0, 0, offset);
-                    if (cz === -1) addSticker('B', 0, Math.PI, 0, 0, 0, -offset);
-
-                    group.position.set(cx * gap, cy * gap, cz * gap);
-                    group.userData = { cx, cy, cz };
-                    cubeGroup.add(group);
-                    return group;
-                }
-
-                for (let x = -1; x <= 1; x++)
-                    for (let y = -1; y <= 1; y++)
-                        for (let z = -1; z <= 1; z++)
-                            cubies.push(makeCubie(x, y, z));
-
-                const moveQueue = [];
-                let animating = false, animT = 0, curMove = null, movers = [];
-                const ANIM_DUR = 120;
-                const pivot = new THREE.Group();
-                cubeGroup.add(pivot);
-
-                function startMove(axis, layer, dir) {
-                    curMove = { axis, layer, dir };
-                    animT = 0;
-                    movers = cubies.filter(c => Math.round(c.userData['c' + axis]) === layer);
-                    pivot.position.set(0, 0, 0);
-                    pivot.rotation.set(0, 0, 0);
-                    movers.forEach(c => pivot.add(c));
-                    animating = true;
-                }
-
-                function endMove() {
-                    movers.forEach(c => {
-                        cubeGroup.attach(c);
-                        const pos = c.position.clone().round();
-                        c.userData.cx = Math.round(pos.x / gap);
-                        c.userData.cy = Math.round(pos.y / gap);
-                        c.userData.cz = Math.round(pos.z / gap);
-                    });
-                    pivot.rotation.set(0, 0, 0);
-                    pivot.position.set(0, 0, 0);
-                    movers = [];
-                    curMove = null;
-                    animating = false;
-                    if (moveQueue.length) {
-                        const nm = moveQueue.shift();
-                        startMove(nm.axis, nm.layer, nm.dir);
-                    }
-                }
-
-                function queueMove(axis, layer, dir) {
-                    if (!animating && !moveQueue.length) startMove(axis, layer, dir);
-                    else moveQueue.push({ axis, layer, dir });
-                }
-
-                const axes = ['x', 'y', 'z'];
-                let scrambleMoves = [];
-
-                function recordedScramble(n) {
-                    scrambleMoves = [];
-                    for (let i = 0; i < n; i++) {
-                        const ax = axes[Math.floor(Math.random() * 3)];
-                        const layer = [-1, 0, 1][Math.floor(Math.random() * 3)];
-                        const dir = Math.random() > 0.5 ? 1 : -1;
-                        scrambleMoves.push({ axis: ax, layer, dir });
-                        queueMove(ax, layer, dir);
-                    }
-                }
-
-                function solve() {
-                    [...scrambleMoves].reverse().forEach(m => queueMove(m.axis, m.layer, -m.dir));
-                    scrambleMoves = [];
-                }
-
-                function applyPattern(moves) {
-                    [...scrambleMoves].reverse().forEach(m => queueMove(m.axis, m.layer, -m.dir));
-                    moves.forEach(m => queueMove(m.axis, m.layer, m.dir));
-                    scrambleMoves = moves.slice();
-                }
-
-                /* idle spin + cursor parallax */
-                let dragging = false;
-                let tiltX = 0, tiltY = 0, aimX = 0, aimY = 0;
-                let visible = true;
-
-                if ('IntersectionObserver' in window) {
-                    new IntersectionObserver(es => { visible = es[0].isIntersecting; },
-                        { threshold: 0 }).observe(host);
-                }
-
-                if (!reduceMotion) {
-                    window.addEventListener('pointermove', e => {
-                        aimY = ((e.clientX / window.innerWidth) - 0.5) * 0.26;
-                        aimX = ((e.clientY / window.innerHeight) - 0.5) * 0.18;
-                    }, { passive: true });
-                }
-
-                let last = 0;
-                function animate(t) {
-                    requestAnimationFrame(animate);
-                    const dt = Math.min(t - last, 50);
-                    last = t;
-                    if (!visible) return;
-
-                    if (animating && curMove) {
-                        animT += dt;
-                        const p = Math.min(animT / ANIM_DUR, 1);
-                        const eased = p < 0.5 ? 2 * p * p : -1 + (4 - 2 * p) * p;
-                        const angle = (Math.PI / 2) * curMove.dir * eased;
-                        pivot.rotation[curMove.axis] = angle;
-                        if (p >= 1) endMove();
-                    }
-
-                    if (!reduceMotion) {
-                        if (!dragging) cubeGroup.rotation.y += dt * 0.00022;
-                        tiltX += (aimX - tiltX) * 0.045;
-                        tiltY += (aimY - tiltY) * 0.045;
-                        tiltGroup.rotation.x = tiltX;
-                        tiltGroup.rotation.y = tiltY;
-                    }
-
-                    renderer.render(scene, camera);
-                }
-                requestAnimationFrame(animate);
-
-                /* drag to rotate */
-                let lastX = 0, lastY = 0;
-                host.addEventListener('pointerdown', e => {
-                    dragging = true;
-                    lastX = e.clientX;
-                    lastY = e.clientY;
-                    host.classList.add('touched');
-                    host.setPointerCapture && host.setPointerCapture(e.pointerId);
-                });
-                host.addEventListener('pointermove', e => {
-                    if (!dragging) return;
-                    cubeGroup.rotation.y += (e.clientX - lastX) * 0.011;
-                    cubeGroup.rotation.x += (e.clientY - lastY) * 0.011;
-                    lastX = e.clientX;
-                    lastY = e.clientY;
-                });
-                const stopDrag = () => { dragging = false; };
-                host.addEventListener('pointerup', stopDrag);
-                host.addEventListener('pointercancel', stopDrag);
-                host.addEventListener('pointerleave', stopDrag);
-
-                return {
-                    cubeGroup, queueMove, recordedScramble, solve, applyPattern,
-                    get isBusy() { return animating || moveQueue.length > 0; }
-                };
-            }
-
-            function parseAlg(str) {
-                const moves = [];
-                for (const p of str.trim().split(' ')) {
-                    if (!p) continue;
-                    const face = p[0];
-                    let dir = p.includes("'") ? 1 : -1;
-                    const count = p.includes('2') ? 2 : 1;
-                    let axis, layer;
-                    if (face === 'R') { axis = 'x'; layer = 1; }
-                    else if (face === 'L') { axis = 'x'; layer = -1; dir = -dir; }
-                    else if (face === 'U') { axis = 'y'; layer = 1; }
-                    else if (face === 'D') { axis = 'y'; layer = -1; dir = -dir; }
-                    else if (face === 'F') { axis = 'z'; layer = 1; }
-                    else if (face === 'B') { axis = 'z'; layer = -1; dir = -dir; }
-                    else continue;
-                    for (let i = 0; i < count; i++) moves.push({ axis, layer, dir });
-                }
-                return moves;
-            }
-
-            const PATTERNS = {
-                checkerboard: [
-                    { axis: 'x', layer: 0, dir: 1 }, { axis: 'x', layer: 0, dir: 1 },
-                    { axis: 'y', layer: 0, dir: 1 }, { axis: 'y', layer: 0, dir: 1 },
-                    { axis: 'z', layer: 0, dir: 1 }, { axis: 'z', layer: 0, dir: 1 }
-                ],
-                cubeincube: parseAlg("U' L' U' F' R2 B' R F U B2 U B' L U' F U R F'")
-            };
-
-            const canvas = document.getElementById('cube-canvas');
-            const host = document.getElementById('stage-canvas');
-            if (!canvas || !host) return;
-
-            const cube = makeCube(canvas, host);
-            cube.cubeGroup.rotation.x = 0.38;
-            cube.cubeGroup.rotation.y = -0.52;
-
-            setTimeout(() => cube.recordedScramble(18), 350);
-
-            /* ── controls ── */
-            const macaronSwitch = document.getElementById('macaron-switch');
-            macaronSwitch.addEventListener('change', e => updateAllColors(e.target.checked));
-
-            document.querySelectorAll('[data-pattern]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    if (cube.isBusy) return;
-                    host.classList.add('touched');
-                    const pat = btn.getAttribute('data-pattern');
-                    if (pat === 'scramble') {
-                        cube.applyPattern([]);
-                        cube.recordedScramble(18);
-                    } else if (PATTERNS[pat]) {
-                        cube.applyPattern(PATTERNS[pat]);
-                    }
-                });
-            });
-
-            const solveBtn = document.getElementById('solve-btn');
-            solveBtn.addEventListener('click', () => {
-                if (cube.isBusy) return;
-                host.classList.add('touched');
-                solveBtn.disabled = true;
-                solveBtn.textContent = '⚡ Solving…';
-                cube.solve();
-                const done = setInterval(() => {
-                    if (!cube.isBusy) {
-                        clearInterval(done);
-                        solveBtn.disabled = false;
-                        solveBtn.textContent = '✨ Solve it';
-                    }
-                }, 120);
             });
 
         })();

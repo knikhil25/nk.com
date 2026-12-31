@@ -481,12 +481,26 @@ function processPullCard(senderId, card) {
     if (senderId !== gameState.pullerId) return;
     
     const returnerId = gameState.returnerId;
-    const returnerHand = gameState.playerHands[returnerId];
+    const returnerHand = gameState.playerHands[returnerId] || [];
+    const returnerSets = gameState.tableSets[returnerId] || [];
     
-    // Check if returner has cards of this suit
-    const matchingSuitCards = returnerHand.filter(c => c.suit === card.suit);
+    // Find all matching cards from hand and active table cards (both top and bottom)
+    let matchingCards = [];
+    returnerHand.forEach(c => {
+        if (c.suit === card.suit) {
+            matchingCards.push({ card: c, source: 'hand' });
+        }
+    });
+    returnerSets.forEach((set, setIdx) => {
+        if (set.top && set.top.suit === card.suit) {
+            matchingCards.push({ card: set.top, source: 'table_top', setIdx });
+        }
+        if (set.bottom && set.bottom.suit === card.suit) {
+            matchingCards.push({ card: set.bottom, source: 'table_bottom', setIdx });
+        }
+    });
     
-    if (matchingSuitCards.length === 0) {
+    if (matchingCards.length === 0) {
         logEvent(`Pull failed: Opponent has no cards of suit ${SUIT_NAMES[card.suit]}. Choose another card.`);
         gameState.pullAlert = {
             targetId: gameState.pullerId,
@@ -498,13 +512,14 @@ function processPullCard(senderId, card) {
         return;
     }
     
-    // Find highest card of this suit in returner hand
-    let highestCard = matchingSuitCards[0];
-    for (let c of matchingSuitCards) {
-        if (c.value > highestCard.value) {
-            highestCard = c;
+    // Find highest card of this suit
+    let highest = matchingCards[0];
+    for (let mc of matchingCards) {
+        if (mc.card.value > highest.card.value) {
+            highest = mc;
         }
     }
+    const highestCard = highest.card;
     
     // Execute swap
     const pullerHand = gameState.playerHands[gameState.pullerId];
@@ -513,11 +528,27 @@ function processPullCard(senderId, card) {
         pullerHand.splice(offeredIdx, 1);
     }
     
-    const highestIdx = returnerHand.findIndex(c => c.suit === highestCard.suit && c.value === highestCard.value);
-    if (highestIdx !== -1) {
-        returnerHand.splice(highestIdx, 1);
+    // Remove the highest card from returner's possession
+    if (highest.source === 'hand') {
+        const idx = returnerHand.findIndex(c => c.suit === highestCard.suit && c.value === highestCard.value);
+        if (idx !== -1) {
+            returnerHand.splice(idx, 1);
+        }
+    } else if (highest.source === 'table_top') {
+        const set = returnerSets[highest.setIdx];
+        set.top = null;
+        if (set.bottom) {
+            set.top = set.bottom;
+            set.bottom = null;
+        } else {
+            returnerSets.splice(highest.setIdx, 1);
+        }
+    } else if (highest.source === 'table_bottom') {
+        const set = returnerSets[highest.setIdx];
+        set.bottom = null;
     }
     
+    // The offered card always goes to the returner's hand, and the highest card goes to the puller's hand
     pullerHand.push(highestCard);
     returnerHand.push(card);
     
