@@ -6,7 +6,7 @@
     'use strict';
 
     const KEYS = {
-        challenges: 'ds_qpd_challenges_v1',
+        challenges: 'ds_qpd_challenges_v2',
         users: 'ds_qpd_users_v1',
         activeUser: 'ds_qpd_active_user_v1',
         theme: 'nk_theme',
@@ -18,59 +18,7 @@
         { id: 'grandmaster', name: 'Grandmaster', icon: '🏆', desc: 'Solved 100 challenges' },
     ];
 
-    /* Seeded from /Users/nikhil/github/question-per-day (dev.db + prisma/seed.js) */
-    const DEFAULT_CHALLENGES = [
-        {
-            id: 'seed-rewound',
-            question: "In a certain house, a detective finds a body. The man was shot. The detective finds a cassette recorder. He presses play and hears: 'I have no reason to live anymore. I am going to end it all.' Then a gunshot is heard. The detective immediately knows it was murder. Why?",
-            answer: 'Rewound',
-            aliases: ['it was rewound', 'someone rewound it', 'the tape was rewound', 'tape was rewound', 'rewind'],
-            explanation: "If the man had shot himself while recording, he wouldn't have been able to rewind the tape after he was dead. The detective knew someone else must have rewound it.",
-            difficulty: 'Medium',
-            topic: 'Lateral Thinking',
-            publishedAt: '2026-01-17',
-        },
-        {
-            id: 'cmklwc8rk0000a7v3eje6l8ty',
-            question: 'What has keys but no locks, space but no room, and allows you to enter but never leave?',
-            answer: 'Keyboard',
-            aliases: ['computer keyboard'],
-            explanation: "A keyboard has keys (letters/numbers) and a space bar. You use the 'Enter' key to input data, but it's not a physical room you can leave.",
-            difficulty: 'Easy',
-            topic: 'Logic',
-            publishedAt: '2026-01-18',
-        },
-        {
-            id: 'seed-echo',
-            question: 'I speak without a mouth and hear without ears. I have no body, but I come alive with wind. What am I?',
-            answer: 'Echo',
-            aliases: ['an echo'],
-            explanation: "An echo is a sound that is repeated because the sound waves are reflected back from a surface. It 'speaks' by reflecting sound and 'hears' by receiving it, requiring no physical body.",
-            difficulty: 'Easy',
-            topic: 'Riddle',
-            publishedAt: '2026-01-19',
-        },
-        {
-            id: 'cmkngihyb001manv37tmarz8k',
-            question: 'People make me, save me, change me, raise me. What am I?',
-            answer: 'Money',
-            aliases: ['cash', 'dollars'],
-            explanation: 'You make money in your job, you save money at work or in a bank, you change money for smaller bills, and you raise money at a fundraiser.',
-            difficulty: 'Medium',
-            topic: 'Logic',
-            publishedAt: '2026-01-20',
-        },
-        {
-            id: 'cmkov86ya0001ccv3b3ygvt98',
-            question: 'I have no feet, no hands, and no wings, but I climb to the sky. What am I?',
-            answer: 'Smoke',
-            aliases: [],
-            explanation: 'Smoke has no limbs or wings, yet warm smoke rises upward into the sky.',
-            difficulty: 'Medium',
-            topic: 'Logic',
-            publishedAt: '2026-01-21',
-        },
-    ];
+    const DEFAULT_CHALLENGES = [];
 
     /* ── State ── */
     let currentRoute = 'home';
@@ -104,7 +52,7 @@
 
     function getChallenges() {
         const stored = readJSON(KEYS.challenges, null);
-        if (Array.isArray(stored) && stored.length > 0) return stored;
+        if (Array.isArray(stored)) return stored;
         const seeded = DEFAULT_CHALLENGES.map((c) => ({ ...c }));
         writeJSON(KEYS.challenges, seeded);
         return seeded;
@@ -1124,10 +1072,10 @@
         renderManage();
     });
 
-    document.getElementById('reset-defaults-btn').addEventListener('click', () => {
-        if (!confirm('Reset the challenge list back to the default Daily Spark riddles? Your player stats will be kept.')) return;
-        saveChallenges(DEFAULT_CHALLENGES.map((c) => ({ ...c })));
-        toast('Default riddles restored!', 'success');
+    document.getElementById('clear-all-btn').addEventListener('click', () => {
+        if (!confirm('Delete all challenges stored in this browser? Your player stats will be kept.')) return;
+        saveChallenges([]);
+        toast('All challenges deleted.', 'success');
         renderManage();
     });
 
@@ -1164,6 +1112,7 @@
     updateCountdowns();
     setInterval(updateCountdowns, 1000);
 
-    /* ── Boot ── */
+    /* ── Boot (clear legacy v1 challenge cache) ── */
+    try { localStorage.removeItem('ds_qpd_challenges_v1'); } catch (e) { /* ignore */ }
     renderRoute(parseRouteFromHash());
 })();
