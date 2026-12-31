@@ -6,11 +6,18 @@
     'use strict';
 
     const KEYS = {
-        challenges: 'ds_qpd_challenges_v2',
-        users: 'ds_qpd_users_v1',
-        activeUser: 'ds_qpd_active_user_v1',
+        challenges: 'ds_qpd_challenges_v3',
+        users: 'ds_qpd_users_v2',
+        activeUser: 'ds_qpd_active_user_v2',
         theme: 'nk_theme',
     };
+
+    const LEGACY_KEYS = [
+        'ds_qpd_challenges_v1',
+        'ds_qpd_challenges_v2',
+        'ds_qpd_users_v1',
+        'ds_qpd_active_user_v1',
+    ];
 
     const BADGE_DEFS = [
         { id: 'first_spark', name: 'First Spark', icon: '⚡', desc: 'Solved your first daily challenge' },
@@ -1073,9 +1080,12 @@
     });
 
     document.getElementById('clear-all-btn').addEventListener('click', () => {
-        if (!confirm('Delete all challenges stored in this browser? Your player stats will be kept.')) return;
+        if (!confirm('Clear ALL Daily Spark data in this browser (challenges, players, streaks, badges, and rankings)?')) return;
         saveChallenges([]);
-        toast('All challenges deleted.', 'success');
+        saveUsers([]);
+        setActiveUser('');
+        updateNavUser();
+        toast('All Daily Spark data cleared.', 'success');
         renderManage();
     });
 
@@ -1112,7 +1122,9 @@
     updateCountdowns();
     setInterval(updateCountdowns, 1000);
 
-    /* ── Boot (clear legacy v1 challenge cache) ── */
-    try { localStorage.removeItem('ds_qpd_challenges_v1'); } catch (e) { /* ignore */ }
+    /* ── Boot (clear legacy QPD data keys) ── */
+    try {
+        LEGACY_KEYS.forEach((k) => localStorage.removeItem(k));
+    } catch (e) { /* ignore */ }
     renderRoute(parseRouteFromHash());
 })();
