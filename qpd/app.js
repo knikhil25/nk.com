@@ -117,11 +117,20 @@
 
     function getCountdownToMidnightPST() {
         const now = new Date();
-        const pstNowStr = now.toLocaleString('en-US', { timeZone: 'America/Los_Angeles' });
-        const pstNow = new Date(pstNowStr);
-        const tomorrow = new Date(pstNow);
-        tomorrow.setHours(24, 0, 0, 0);
-        const diff = Math.max(0, Math.floor((tomorrow - pstNow) / 1000));
+        const parts = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'America/Los_Angeles',
+            hour12: false,
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+        }).formatToParts(now);
+        const map = {};
+        for (const p of parts) map[p.type] = p.value;
+        const hNow = parseInt(map.hour, 10) % 24;
+        const mNow = parseInt(map.minute, 10);
+        const sNow = parseInt(map.second, 10);
+        const elapsed = hNow * 3600 + mNow * 60 + sNow;
+        const diff = (86400 - elapsed) % 86400;
         const h = String(Math.floor(diff / 3600)).padStart(2, '0');
         const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
         const s = String(diff % 60).padStart(2, '0');
@@ -1079,15 +1088,18 @@
         renderManage();
     });
 
-    document.getElementById('clear-all-btn').addEventListener('click', () => {
-        if (!confirm('Clear ALL Daily Spark data in this browser (challenges, players, streaks, badges, and rankings)?')) return;
-        saveChallenges([]);
-        saveUsers([]);
-        setActiveUser('');
-        updateNavUser();
-        toast('All Daily Spark data cleared.', 'success');
-        renderManage();
-    });
+    const clearAllBtn = document.getElementById('clear-all-btn');
+    if (clearAllBtn) {
+        clearAllBtn.addEventListener('click', () => {
+            if (!confirm('Clear ALL Daily Spark data in this browser (challenges, players, streaks, badges, and rankings)?')) return;
+            saveChallenges([]);
+            saveUsers([]);
+            setActiveUser('');
+            updateNavUser();
+            toast('All Daily Spark data cleared.', 'success');
+            renderManage();
+        });
+    }
 
     /* ── Sticky nav ── */
     const navEl = document.getElementById('nav');
